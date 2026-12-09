@@ -29,12 +29,13 @@ class Settings(BaseSettings):
     turso_auth_token: SecretStr | None = Field(default=None)
     turso_timeout_seconds: float = Field(default=10.0, gt=0.0, le=60.0)
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
+    frontend_dist_dir: str | None = Field(default=None)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(default="INFO")
 
-    @field_validator("turso_auth_token", mode="before")
+    @field_validator("turso_auth_token", "frontend_dist_dir", mode="before")
     @classmethod
-    def blank_token_to_none(cls, value: object) -> object:
-        """Treat blank auth token strings as unset."""
+    def blank_optional_to_none(cls, value: object) -> object:
+        """Treat blank optional string values as unset."""
         if isinstance(value, str) and not value.strip():
             return None
         return value

@@ -3,6 +3,7 @@
 import base64
 from collections.abc import Generator
 import json
+from pathlib import Path
 import sqlite3
 from typing import Any
 
@@ -380,4 +381,41 @@ def test_turso_executor_http_and_sql_errors_do_not_leak_token() -> None:
             executor2.execute("SELECT * FROM non_existent_table")
     finally:
         executor2.close()
+        transport.close()
+
+
+def test_serves_built_frontend_when_frontend_dist_dir_configured(tmp_path: Path) -> None:
+    dist_dir = tmp_path / "dist"
+    assets_dir = dist_dir / "assets"
+    assets_dir.mkdir(parents=True)
+    (dist_dir / "index.html").write_text("<html><body>Coaching Tracker</body></html>", encoding="utf-8")
+    (assets_dir / "app.js").write_text("console.log('ok');", encoding="utf-8")
+
+    transport = FakeTursoTransport()
+    settings = Settings(
+        _env_file=None,
+        app_env="test",
+        turso_database_url="libsql://test-mock.turso.io",
+        turso_auth_token="test-turso-token",
+        frontend_dist_dir=str(dist_dir),
+        log_level="WARNING",
+    )
+    app = create_app(settings=settings, turso_transport=transport)
+    try:
+        with TestClient(app) as test_client:
+            index_resp = test_client.get("/")
+            assert index_resp.status_code == 200
+            assert "Coaching Tracker" in index_resp.text
+
+            asset_resp = test_client.get("/assets/app.js")
+            assert asset_resp.status_code == 200
+            assert "console.log('ok');" in asset_resp.text
+
+            health_resp = test_client.get("/health")
+            assert health_resp.status_code == 200
+
+            missing_resp = test_client.get("/does-not-exist")
+            assert missing_resp.status_code == 404
+            assert missing_resp.json()["error"]["code"] == "NOT_FOUND"
+    finally:
         transport.close()
