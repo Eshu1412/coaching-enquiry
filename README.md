@@ -122,3 +122,20 @@ curl -X PATCH http://127.0.0.1:8000/enquiries/1/status \
   -H "Content-Type: application/json" \
   -d '{"status": "demo_booked"}'
 ```
+
+## Deploy on Render
+
+This repository includes a Render Blueprint in `render.yaml` defining both services:
+1. **`coaching-enquiry-api`** (`runtime: python`, `rootDir: backend`, health check `/health`)
+2. **`coaching-enquiry-web`** (`runtime: static`, `rootDir: frontend`, publishes `dist`)
+
+### Steps
+1. In the Render Dashboard, choose **New +** → **Blueprint** and connect your GitHub repository.
+2. When prompted for `sync: false` environment variables:
+   - On **`coaching-enquiry-api`**:
+     - `TURSO_DATABASE_URL`: your `libsql://...turso.io` URL
+     - `TURSO_AUTH_TOKEN`: your Turso auth token
+     - `CORS_ORIGINS`: your deployed static site origin (e.g. `https://coaching-enquiry-web.onrender.com`)
+   - On **`coaching-enquiry-web`**:
+     - `VITE_API_BASE_URL`: your deployed API URL (e.g. `https://coaching-enquiry-api.onrender.com`)
+3. If `coaching-enquiry-web` built before the backend URL was known, trigger **Manual Deploy → Clear build cache & deploy** on `coaching-enquiry-web` after setting `VITE_API_BASE_URL` (Vite bakes `VITE_*` variables into the bundle at build time).

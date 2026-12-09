@@ -74,8 +74,8 @@ class Settings(BaseSettings):
             return []
         if raw.startswith("["):
             parsed = json.loads(raw)
-            return [str(item).strip() for item in parsed if str(item).strip()]
-        return [origin.strip() for origin in raw.split(",") if origin.strip()]
+            return [str(item).strip().rstrip("/") for item in parsed if str(item).strip()]
+        return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
 
 
 @lru_cache(maxsize=1)

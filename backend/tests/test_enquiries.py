@@ -345,8 +345,10 @@ def test_turso_settings_require_url_and_token_and_hide_secrets() -> None:
         _env_file=None,
         turso_database_url="libsql://sample.turso.io/",
         turso_auth_token="secret-jwt-token",
+        cors_origins="https://app.onrender.com/, http://localhost:5173/",
     )
     assert cfg.turso_http_url == "https://sample.turso.io"
+    assert cfg.cors_origin_list == ["https://app.onrender.com", "http://localhost:5173"]
     assert "secret-jwt-token" not in repr(cfg)
 
 
